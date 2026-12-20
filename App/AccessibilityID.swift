@@ -1,0 +1,60 @@
+import Foundation
+
+/// Stable accessibility identifiers shared by the UI and the XCUITests.
+/// Per-timer identifiers append the timer name: `"\(AccessibilityID.timerCell).\(name)"`.
+enum AccessibilityID {
+    // Root navigation
+    static let tabTimers = "tab.timers"
+    static let tabPresets = "tab.presets"
+    static let tabHistory = "tab.history"
+    static let tabSettings = "tab.settings"
+
+    // Board
+    static let addTimerButton = "board.add"
+    static let layoutToggle = "board.layout"
+    static let boardPicker = "board.picker"
+    static let searchField = "board.search"
+    static let timerCell = "board.timer"            // + ".<name>"
+    static let timerCellTime = "board.timer.time"   // + ".<name>": headline label text
+    static let timerCellStart = "board.timer.start" // + ".<name>": start / pause toggle
+
+    // Editor
+    static let editorName = "editor.name"
+    static let editorKind = "editor.kind"           // segmented picker: Countdown / Stopwatch / Alarm / Program
+    static let editorMinutes = "editor.minutes"     // minutes text field (countdown)
+    static let editorSeconds = "editor.seconds"     // seconds text field (countdown)
+    static let editorCountIn = "editor.countIn"     // count-in seconds stepper
+    static let editorOvercount = "editor.overcount" // toggle
+    static let editorAddSegment = "editor.addSegment"
+    static let editorQuickAddDefault = "editor.quickAdd.default" // toggle: use the app's default amounts
+    static let quickAddChoice = "quickAdd.choice"   // + ".<seconds>": amount row in a quick-add picker
+    static let editorSave = "editor.save"
+    static let editorCancel = "editor.cancel"
+
+    // Running detail
+    static let detailTime = "detail.time"           // headline label (count-in digit, mm:ss, +mm:ss)
+    static let detailPhase = "detail.phase"         // "Get ready" / segment name / "Overtime" / "Paused"
+    static let detailStart = "detail.start"
+    static let detailPause = "detail.pause"
+    static let detailResume = "detail.resume"
+    static let detailStop = "detail.stop"
+    static let detailAddTime = "detail.addTime"     // + ".<seconds>": quick-add ("+10s") buttons
+    static let detailQuickAddEdit = "detail.addTime.edit"
+    static let detailLap = "detail.lap"
+    static let detailStats = "detail.stats"
+
+    // Presets
+    static let presetRow = "presets.row"            // + ".<name>"
+    static let presetImport = "presets.import"
+    static let presetExport = "presets.export"
+
+    // History
+    static let historyList = "history.list"
+    static let historyExportCSV = "history.export.csv"
+    static let historyExportJSON = "history.export.json"
+    static let historyEventRow = "history.event"    // + ".<kind>"
+
+    // Settings
+    static let settingsTimerFont = "settings.timerFont"
+    static let settingsQuickAdd = "settings.quickAdd"
+}

@@ -1,0 +1,282 @@
+import Foundation
+
+/// A single logged event of a run.
+public struct RunLogEvent: Codable, Hashable, Sendable, Identifiable {
+    public enum Kind: String, Codable, CaseIterable, Sendable {
+        case start, pause, resume, lap, segmentChange, finish, overtime, addTime, stop, cancel
+    }
+
+    public var id: UUID
+    public var runID: UUID
+    public var timerID: UUID
+    public var timerName: String
+    public var kind: Kind
+    public var date: Date
+    /// Active seconds of the timer proper (count-in excluded) at the event.
+    public var elapsed: TimeInterval
+    public var detail: String?
+    /// Seconds past zero at the event, when in overtime.
+    public var overtime: TimeInterval?
+
+    public init(id: UUID = UUID(), runID: UUID, timerID: UUID, timerName: String, kind: Kind,
+                date: Date, elapsed: TimeInterval, detail: String? = nil, overtime: TimeInterval? = nil) {
+        self.id = id
+        self.runID = runID
+        self.timerID = timerID
+        self.timerName = timerName
+        self.kind = kind
+        self.date = date
+        self.elapsed = elapsed
+        self.detail = detail
+        self.overtime = overtime
+    }
+}
+
+public struct Lap: Codable, Hashable, Sendable, Identifiable {
+    public var id: Int { index }
+    /// 1-based lap number.
+    public var index: Int
+    /// Total elapsed at the lap.
+    public var elapsed: TimeInterval
+    /// Time since the previous lap.
+    public var split: TimeInterval
+    public var date: Date
+}
+
+/// Snapshot of a run at an instant, for display.
+public struct RunSnapshot: Hashable, Sendable {
+    public var position: TimelinePosition
+    public var isPaused: Bool
+    public var isEnded: Bool
+    /// Multi-segment or repeating: the headline shows the segment's remaining time.
+    public var isProgram: Bool
+    /// Active seconds of the timer proper (count-in excluded, ≥ 0).
+    public var elapsed: TimeInterval
+    /// Seconds until zero; nil for stopwatches and endless repeats.
+    public var remaining: TimeInterval?
+    /// Seconds past zero (0 unless in overtime).
+    public var overtime: TimeInterval
+    /// 0...1 progress of the timer proper (1 in overtime).
+    public var progress: Double
+
+    public var isOvertime: Bool { if case .overtime = position { true } else { false } }
+    public var isCountingIn: Bool { if case .countIn = position { true } else { false } }
+
+    public var segment: FlatSegment? {
+        if case .running(let s, _, _) = position { s } else { nil }
+    }
+
+    /// Seconds left in the current segment.
+    public var segmentRemaining: TimeInterval? {
+        if case .running(let s, _, let e) = position { s.segment.duration - e } else { nil }
+    }
+
+    /// The headline value: count-in remaining, time remaining, overtime or stopwatch elapsed.
+    public var primaryText: String {
+        switch position {
+        case .countIn(let r): return String(Int(r.rounded(.up)))
+        case .stopwatch(let e): return TimeFormat.clock(e, fractional: true)
+        case .overtime(let o): return TimeFormat.overtime(o)
+        case .finished: return TimeFormat.clock(0)
+        case .running:
+            if isProgram, let segmentRemaining {
+                return TimeFormat.clock(segmentRemaining.rounded(.up))
+            }
+            return TimeFormat.clock((remaining ?? 0).rounded(.up))
+        }
+    }
+}
+
+/// One execution of a timer. Every derived value is computed from the absolute
+/// dates held in `clock`; `advance(to:)` back-fills timeline events (segment
+/// changes, finish, overtime) with their true dates, even after the app was killed.
+public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
+    public enum EndReason: String, Codable, Sendable { case finished, stopped, cancelled }
+
+    public var id: UUID
+    public var definition: TimerDefinition
+    public var countIn: CountIn
+    public private(set) var clock: RunClock
+    /// For clock-time alarms: the absolute fire date.
+    public private(set) var alarmFireDate: Date?
+    public private(set) var laps: [Lap]
+    public private(set) var events: [RunLogEvent]
+    public private(set) var endedAt: Date?
+    public private(set) var endReason: EndReason?
+    /// Run offset up to which timeline events have been logged.
+    public private(set) var loggedThrough: TimeInterval
+
+    public init(id: UUID = UUID(), definition: TimerDefinition, defaultCountIn: CountIn, startedAt: Date, calendar: Calendar = .current) {
+        self.id = id
+        self.definition = definition
+        self.countIn = definition.countIn ?? defaultCountIn
+        self.clock = RunClock(startedAt: startedAt)
+        self.laps = []
+        self.events = []
+        self.loggedThrough = 0
+        if case .alarm(let time) = definition.kind {
+            alarmFireDate = time.nextOccurrence(after: startedAt, calendar: calendar)
+        }
+        log(.start, at: startedAt, offset: 0)
+    }
+
+    public var timeline: Timeline {
+        Timeline.make(
+            for: definition,
+            defaultCountIn: countIn,
+            alarmDuration: alarmFireDate.map { $0.timeIntervalSince(clock.startedAt) }
+        )
+    }
+
+    public var isEnded: Bool { endedAt != nil }
+    public var isPaused: Bool { clock.isPaused }
+    public var canPause: Bool {
+        if case .alarm = definition.kind { return false }
+        return !isEnded
+    }
+
+    /// Run offset (count-in included) at `date`, frozen at the end date once ended.
+    public func offset(at date: Date) -> TimeInterval {
+        max(0, clock.elapsed(at: min(date, endedAt ?? date)))
+    }
+
+    public func snapshot(at date: Date) -> RunSnapshot {
+        let timeline = timeline
+        let offset = offset(at: date)
+        let position = timeline.position(at: offset)
+        let elapsed = max(0, offset - timeline.countIn)
+        let duration = timeline.duration
+        let remaining = duration.map { max(0, $0 - elapsed) }
+        let overtime = duration.map { max(0, elapsed - $0) } ?? 0
+        let progress: Double
+        if let duration, duration > 0 {
+            progress = min(1, elapsed / duration)
+        } else if timeline.cycleDuration > 0, !timeline.isStopwatch {
+            progress = (elapsed.truncatingRemainder(dividingBy: timeline.cycleDuration)) / timeline.cycleDuration
+        } else {
+            progress = 0
+        }
+        return RunSnapshot(position: position, isPaused: isPaused, isEnded: isEnded,
+                           isProgram: timeline.segments.count > 1 || timeline.cycles != 1,
+                           elapsed: elapsed, remaining: remaining, overtime: overtime, progress: progress)
+    }
+
+    /// Date at which the timer reaches zero, if running and not paused.
+    public var finishDate: Date? {
+        guard !isEnded, !isPaused, let finish = timeline.finishOffset else { return nil }
+        return clock.date(forElapsed: finish)
+    }
+
+    // MARK: Actions
+
+    public mutating func pause(at date: Date) {
+        guard canPause, !isPaused else { return }
+        advance(to: date)
+        clock.pause(at: date)
+        log(.pause, at: date, offset: offset(at: date))
+    }
+
+    public mutating func resume(at date: Date) {
+        guard !isEnded, isPaused else { return }
+        clock.resume(at: date)
+        log(.resume, at: date, offset: offset(at: date))
+    }
+
+    /// "+1 min": extends the timer. In overtime this brings the timer back before zero.
+    public mutating func addTime(_ seconds: TimeInterval, at date: Date) {
+        guard !isEnded, seconds > 0, !timeline.isStopwatch else { return }
+        advance(to: date)
+        if let fire = alarmFireDate {
+            alarmFireDate = fire.addingTimeInterval(seconds)
+        } else {
+            clock.addTime(seconds)
+        }
+        // Re-arm finish/overtime logging if we moved back before zero.
+        loggedThrough = min(loggedThrough, offset(at: date))
+        log(.addTime, at: date, offset: offset(at: date), detail: "+\(TimeFormat.clock(seconds))")
+    }
+
+    @discardableResult
+    public mutating func lap(at date: Date) -> Lap? {
+        guard !isEnded else { return nil }
+        let elapsed = max(0, offset(at: date) - timeline.countIn)
+        let split = elapsed - (laps.last?.elapsed ?? 0)
+        let lap = Lap(index: laps.count + 1, elapsed: elapsed, split: split, date: date)
+        laps.append(lap)
+        log(.lap, at: date, offset: offset(at: date), detail: "Lap \(lap.index) · \(TimeFormat.clock(split, fractional: true))")
+        return lap
+    }
+
+    /// Ends the run by user action: `stop` after zero / for stopwatches, `cancel` before zero.
+    public mutating func stop(at date: Date) {
+        guard !isEnded else { return }
+        advance(to: date)
+        guard !isEnded else { return }
+        let snap = snapshot(at: date)
+        let reachedZero = timeline.isStopwatch || snap.isOvertime
+        if clock.isPaused { clock.resume(at: date) }
+        log(reachedZero ? .stop : .cancel, at: date, offset: offset(at: date),
+            overtime: snap.isOvertime ? snap.overtime : nil)
+        endedAt = date
+        endReason = reachedZero ? .stopped : .cancelled
+    }
+
+    /// Re-resolves a clock-time alarm after a time-zone or clock change, keeping
+    /// it at the same local wall-clock time.
+    public mutating func retargetAlarm(now: Date, calendar: Calendar = .current) {
+        guard !isEnded, case .alarm(let time) = definition.kind, let fire = alarmFireDate, fire > now else { return }
+        alarmFireDate = time.nextOccurrence(after: now, calendar: calendar)
+    }
+
+    /// Logs timeline events (segment changes, finish, overtime) up to `date` with
+    /// their true dates, and ends non-overcounting timers at zero.
+    public mutating func advance(to date: Date) {
+        guard !isEnded else { return }
+        let timeline = timeline
+        let now = offset(at: date)
+        guard now > loggedThrough else { return }
+        let range = loggedThrough.nextUp...now
+        for boundary in timeline.segmentBoundaries(in: range) {
+            let round = boundary.cycle > 0 ? " · cycle \(boundary.cycle + 1)" : ""
+            log(.segmentChange, at: clock.date(forElapsed: boundary.offset) ?? date, offset: boundary.offset,
+                detail: boundary.segment.segment.name + round)
+        }
+        if let finish = timeline.finishOffset, range.contains(finish) {
+            let finishDate = clock.date(forElapsed: finish) ?? date
+            log(.finish, at: finishDate, offset: finish)
+            if timeline.overcount {
+                log(.overtime, at: finishDate, offset: finish, overtime: 0)
+            } else {
+                loggedThrough = finish
+                endedAt = finishDate
+                endReason = .finished
+                return
+            }
+        }
+        loggedThrough = now
+    }
+
+    private mutating func log(_ kind: RunLogEvent.Kind, at date: Date, offset: TimeInterval, detail: String? = nil, overtime: TimeInterval? = nil) {
+        events.append(RunLogEvent(
+            runID: id, timerID: definition.id, timerName: definition.name, kind: kind,
+            date: date, elapsed: max(0, offset - TimeInterval(timeline.countIn)), detail: detail, overtime: overtime
+        ))
+    }
+}
+
+extension RunClock {
+    /// Inverse of `elapsed(at:)`: the date at which `elapsed` is reached, or nil if
+    /// it is not reached before the currently open pause.
+    public func date(forElapsed elapsed: TimeInterval) -> Date? {
+        var remaining = max(0, elapsed + adjustment)
+        var cursor = startedAt
+        for pause in pauses {
+            let active = max(0, pause.start.timeIntervalSince(cursor))
+            if remaining <= active { return cursor.addingTimeInterval(remaining) }
+            remaining -= active
+            guard let end = pause.end else { return nil }
+            cursor = max(cursor, end)
+        }
+        return cursor.addingTimeInterval(remaining)
+    }
+}

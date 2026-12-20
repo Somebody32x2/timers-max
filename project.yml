@@ -1,0 +1,110 @@
+name: Timers
+options:
+  bundleIdPrefix: com.sam
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+packages:
+  TimerKit:
+    path: Packages/TimerKit
+targets:
+  Timers:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      - package: TimerKit
+      - target: TimersWidgets
+        embed: true
+    entitlements:
+      path: App/Timers.entitlements
+      properties:
+        com.apple.developer.usernotifications.time-sensitive: true
+        com.apple.security.application-groups:
+          - group.com.sam.timers
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Timers
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.sam.timers
+            CFBundleURLSchemes:
+              - timers
+        NSAlarmKitUsageDescription: Timers uses alarms so a finishing timer can alert you even when the app is closed or your phone is silenced.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sam.timers
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+  TimersWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+    dependencies:
+      - package: TimerKit
+    entitlements:
+      path: Widgets/TimersWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.sam.timers
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Timers Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sam.timers.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+  TimersUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: Timers
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sam.timers.uitests
+        TEST_TARGET_NAME: Timers
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Timers:
+    build:
+      targets:
+        Timers: all
+        TimersUITests: [test]
+    test:
+      targets:
+        - TimersUITests
