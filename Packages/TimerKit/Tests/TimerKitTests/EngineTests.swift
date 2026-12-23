@@ -330,3 +330,64 @@ func countdown(_ seconds: TimeInterval, countIn: Int = 0, overcount: Bool = true
         #expect(run.endedAt == at(253))
     }
 }
+
+@Suite struct EngineFixTests {
+    var utc: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
+
+    /// 07:00 alarm started at 06:00 UTC.
+    private func alarm() -> (run: TimerRun, start: Date) {
+        let start = utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 6, minute: 0))!
+        let definition = TimerDefinition(name: "Wake", kind: .alarm(ClockTime(hour: 7, minute: 0)), overcount: false)
+        return (TimerRun(definition: definition, defaultCountIn: .off, startedAt: start, calendar: utc), start)
+    }
+
+    @Test func retargetKeepsTimeAddedToAnAlarm() {
+        var (run, start) = alarm()
+        run.addTime(300, at: start.addingTimeInterval(60))
+        run.retargetAlarm(now: start.addingTimeInterval(120), calendar: utc)
+        #expect(run.finishDate == start.addingTimeInterval(3900))
+        // Between 07:00 and 07:05 it still fires today.
+        run.retargetAlarm(now: start.addingTimeInterval(3720), calendar: utc)
+        #expect(run.finishDate == start.addingTimeInterval(3900))
+    }
+
+    @Test func retargetKeepsASnoozedAlarm() {
+        var (run, start) = alarm()
+        run.advance(to: start.addingTimeInterval(3610))
+        #expect(run.endReason == .finished)
+        run.addTime(300, at: start.addingTimeInterval(3610))
+        run.retargetAlarm(now: start.addingTimeInterval(3620), calendar: utc)
+        #expect(run.finishDate == start.addingTimeInterval(3910))
+    }
+
+    @Test func snoozeAfterClockSetBackRunsOnlyTheAddedTime() {
+        var run = TimerRun(definition: countdown(300, overcount: false), defaultCountIn: .off, startedAt: t0)
+        run.advance(to: at(300))
+        run.addTime(60, at: at(-3300))
+        #expect(run.finishDate == at(-3240))
+        #expect(run.snapshot(at: at(-3300)).remaining == 60)
+    }
+
+    @Test func waitBeforeSnoozeIsNotActiveTime() {
+        var run = TimerRun(definition: countdown(300, overcount: false), defaultCountIn: .off, startedAt: t0)
+        run.advance(to: at(300))
+        run.addTime(60, at: at(29_100))
+        run.advance(to: at(30_000))
+        #expect(run.endedAt == at(29_160))
+        #expect(RunSummary(run: run)?.activeDuration == 360)
+    }
+
+    @Test func alarmTimeLeftGrowsWhenClockIsSetBack() {
+        var (run, start) = alarm()
+        run.shiftClock(by: -7200)
+        #expect(run.snapshot(at: start.addingTimeInterval(-7200)).remaining == 10_800)
+        #expect(run.finishDate == start.addingTimeInterval(3600))
+    }
+
+    @Test func zeroLengthRunFinishesAtItsStart() {
+        var run = TimerRun(definition: countdown(0, overcount: false), defaultCountIn: .off, startedAt: t0)
+        run.advance(to: at(5))
+        #expect(run.endedAt == t0)
+        #expect(run.endReason == .finished)
+    }
+}

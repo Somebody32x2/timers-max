@@ -99,11 +99,18 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
     public private(set) var clock: RunClock
     /// For clock-time alarms: the absolute fire date.
     public private(set) var alarmFireDate: Date?
+    /// Clock-time alarms: seconds added before it rang, on top of the wall-clock time.
+    /// Optional, like `alarmSnoozed`, so runs saved before they existed still decode.
+    private var alarmAddedTime: TimeInterval?
+    /// True once an alarm was snoozed after ringing: it then counts down like a timer
+    /// instead of following the wall-clock time.
+    private var alarmSnoozed: Bool?
     public private(set) var laps: [Lap]
     public private(set) var events: [RunLogEvent]
     public private(set) var endedAt: Date?
     public private(set) var endReason: EndReason?
-    /// Run offset up to which timeline events have been logged.
+    /// Run offset up to which timeline events have been logged; negative before the
+    /// first `advance`, so a zero at offset 0 is logged too.
     public private(set) var loggedThrough: TimeInterval
     /// Time added with "+N", per segment occurrence. Optional so runs saved before it existed still decode.
     private var addedTime: [TimeExtension]?
@@ -115,7 +122,7 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
         self.clock = RunClock(startedAt: startedAt)
         self.laps = []
         self.events = []
-        self.loggedThrough = 0
+        self.loggedThrough = -1
         if case .alarm(let time) = definition.kind {
             alarmFireDate = time.nextOccurrence(after: startedAt, calendar: calendar)
         }
@@ -197,8 +204,17 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
     /// the countdown restarts from `date` with `seconds` left.
     public mutating func addTime(_ seconds: TimeInterval, at date: Date) {
         guard seconds > 0, canAddTime else { return }
-        if isEnded {
-            // Snooze a finished run: it never paused, so its clock kept counting past the end.
+        let finishedAt = endedAt
+        if let finishedAt {
+            // Snooze a finished run. Its clock kept counting past the end: leave that wait out
+            // of the elapsed time, and follow a device clock set back since then. An alarm's
+            // length is wall-clock time, so its clock never pauses.
+            if date < finishedAt {
+                clock.shift(by: date.timeIntervalSince(finishedAt))
+            } else if alarmFireDate == nil {
+                clock.pause(at: finishedAt)
+                clock.resume(at: date)
+            }
             endedAt = nil
             endReason = nil
         } else {
@@ -208,7 +224,13 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
         let timeline = timeline
         let pastZero = timeline.finishOffset.map { max(0, now - $0) } ?? 0
         if let fire = alarmFireDate {
-            alarmFireDate = pastZero > 0 ? date.addingTimeInterval(seconds) : fire.addingTimeInterval(seconds)
+            if finishedAt != nil || pastZero > 0 {
+                alarmFireDate = date.addingTimeInterval(seconds)
+                alarmSnoozed = true
+            } else {
+                alarmFireDate = fire.addingTimeInterval(seconds)
+                alarmAddedTime = (alarmAddedTime ?? 0) + seconds
+            }
         } else if let occurrence = timeline.occurrenceForAddedTime(at: now) {
             var extended = timeline
             extended.extend(cycle: occurrence.cycle, segment: occurrence.segment, by: pastZero + seconds)
@@ -221,10 +243,19 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
 
     /// The device clock was set: `delta` is how far wall-clock time jumped beyond
     /// the real time that passed. Moves the run's dates with it so elapsed and
-    /// remaining time stay as they were. Clock-time alarms keep their wall-clock
-    /// time instead (see `retargetAlarm`).
+    /// remaining time stay as they were. A clock-time alarm that has not rung keeps its
+    /// wall-clock fire date (see `retargetAlarm`); set back, only its start moves, so the
+    /// time left grows. One that rang or was snoozed moves like a timer.
     public mutating func shiftClock(by delta: TimeInterval) {
-        guard !isEnded, delta != 0, alarmFireDate == nil else { return }
+        guard !isEnded, delta != 0 else { return }
+        if let fire = alarmFireDate {
+            let rang = timeline.finishOffset.map { loggedThrough >= $0 } ?? false
+            if alarmSnoozed == true || rang {
+                alarmFireDate = fire.addingTimeInterval(delta)
+            } else if delta > 0 {
+                return // The start could pass the fire date.
+            }
+        }
         clock.shift(by: delta)
     }
 
@@ -254,10 +285,12 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
     }
 
     /// Re-resolves a clock-time alarm after a time-zone or clock change, keeping
-    /// it at the same local wall-clock time.
+    /// it at the same local wall-clock time plus any added time. A snoozed alarm is left alone.
     public mutating func retargetAlarm(now: Date, calendar: Calendar = .current) {
-        guard !isEnded, case .alarm(let time) = definition.kind, let fire = alarmFireDate, fire > now else { return }
-        alarmFireDate = time.nextOccurrence(after: now, calendar: calendar)
+        guard !isEnded, case .alarm(let time) = definition.kind, let fire = alarmFireDate, fire > now,
+              alarmSnoozed != true else { return }
+        let added = alarmAddedTime ?? 0
+        alarmFireDate = time.nextOccurrence(after: now.addingTimeInterval(-added), calendar: calendar).addingTimeInterval(added)
     }
 
     /// Logs timeline events (segment changes, finish, overtime) up to `date` with
