@@ -16,7 +16,8 @@ public struct RunClock: Codable, Hashable, Sendable {
 
     public private(set) var startedAt: Date
     public private(set) var pauses: [Pause]
-    /// Seconds subtracted from elapsed (e.g. "+1 min" on a countdown adds 60 here).
+    /// Seconds subtracted from elapsed. Only runs saved by builds before added time
+    /// became `Timeline` extensions carry a non-zero value; nothing sets it any more.
     public private(set) var adjustment: TimeInterval
 
     public init(startedAt: Date) {
@@ -37,9 +38,14 @@ public struct RunClock: Codable, Hashable, Sendable {
         pauses[last].end = max(date, pauses[last].start)
     }
 
-    /// Extends a countdown by reducing effective elapsed time.
-    public mutating func addTime(_ seconds: TimeInterval) {
-        adjustment += seconds
+    /// Moves every stored date by `delta`, keeping the elapsed time. Used when the
+    /// device clock is set while a run is active.
+    public mutating func shift(by delta: TimeInterval) {
+        startedAt.addTimeInterval(delta)
+        for i in pauses.indices {
+            pauses[i].start.addTimeInterval(delta)
+            pauses[i].end?.addTimeInterval(delta)
+        }
     }
 
     /// Total paused seconds up to `date`. An open pause counts up to `date`.
@@ -50,8 +56,8 @@ public struct RunClock: Codable, Hashable, Sendable {
         }
     }
 
-    /// Active (running) seconds since start, minus adjustments. May be negative
-    /// only through adjustments; never through clock math (clamped at 0 before adjustment).
+    /// Active (running) seconds since start (minus a legacy adjustment). Never
+    /// negative through clock math (clamped at 0 before the adjustment).
     public func elapsed(at date: Date) -> TimeInterval {
         let raw = max(0, date.timeIntervalSince(startedAt) - pausedDuration(at: date))
         return raw - adjustment

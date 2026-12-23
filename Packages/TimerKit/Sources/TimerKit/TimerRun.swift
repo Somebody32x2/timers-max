@@ -105,6 +105,8 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
     public private(set) var endReason: EndReason?
     /// Run offset up to which timeline events have been logged.
     public private(set) var loggedThrough: TimeInterval
+    /// Time added with "+N", per segment occurrence. Optional so runs saved before it existed still decode.
+    private var addedTime: [TimeExtension]?
 
     public init(id: UUID = UUID(), definition: TimerDefinition, defaultCountIn: CountIn, startedAt: Date, calendar: Calendar = .current) {
         self.id = id
@@ -124,7 +126,8 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
         Timeline.make(
             for: definition,
             defaultCountIn: countIn,
-            alarmDuration: alarmFireDate.map { $0.timeIntervalSince(clock.startedAt) }
+            alarmDuration: alarmFireDate.map { $0.timeIntervalSince(clock.startedAt) },
+            extensions: addedTime ?? []
         )
     }
 
@@ -133,6 +136,12 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
     public var canPause: Bool {
         if case .alarm = definition.kind { return false }
         return !isEnded
+    }
+    /// "+N" works while active and on a run that finished at zero (it snoozes it);
+    /// not on stopwatches or runs the user stopped.
+    public var canAddTime: Bool {
+        guard !timeline.isStopwatch else { return false }
+        return !isEnded || endReason == .finished
     }
 
     /// Run offset (count-in included) at `date`, frozen at the end date once ended.
@@ -152,7 +161,7 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
         if let duration, duration > 0 {
             progress = min(1, elapsed / duration)
         } else if timeline.cycleDuration > 0, !timeline.isStopwatch {
-            progress = (elapsed.truncatingRemainder(dividingBy: timeline.cycleDuration)) / timeline.cycleDuration
+            progress = timeline.cycleProgress(at: elapsed)
         } else {
             progress = 0
         }
@@ -182,18 +191,41 @@ public struct TimerRun: Codable, Hashable, Sendable, Identifiable {
         log(.resume, at: date, offset: offset(at: date))
     }
 
-    /// "+1 min": extends the timer. In overtime this brings the timer back before zero.
+    /// "+N": lengthens the current segment occurrence (the first one during the
+    /// count-in), so the time left can grow past the original duration; elapsed
+    /// time is untouched. Past zero (in overtime, or after a run finished at zero)
+    /// the countdown restarts from `date` with `seconds` left.
     public mutating func addTime(_ seconds: TimeInterval, at date: Date) {
-        guard !isEnded, seconds > 0, !timeline.isStopwatch else { return }
-        advance(to: date)
-        if let fire = alarmFireDate {
-            alarmFireDate = fire.addingTimeInterval(seconds)
+        guard seconds > 0, canAddTime else { return }
+        if isEnded {
+            // Snooze a finished run: it never paused, so its clock kept counting past the end.
+            endedAt = nil
+            endReason = nil
         } else {
-            clock.addTime(seconds)
+            advance(to: date)
         }
-        // Re-arm finish/overtime logging if we moved back before zero.
-        loggedThrough = min(loggedThrough, offset(at: date))
-        log(.addTime, at: date, offset: offset(at: date), detail: "+\(TimeFormat.clock(seconds))")
+        let now = offset(at: date)
+        let timeline = timeline
+        let pastZero = timeline.finishOffset.map { max(0, now - $0) } ?? 0
+        if let fire = alarmFireDate {
+            alarmFireDate = pastZero > 0 ? date.addingTimeInterval(seconds) : fire.addingTimeInterval(seconds)
+        } else if let occurrence = timeline.occurrenceForAddedTime(at: now) {
+            var extended = timeline
+            extended.extend(cycle: occurrence.cycle, segment: occurrence.segment, by: pastZero + seconds)
+            addedTime = extended.extensions
+        }
+        // Zero moved later: finish and overtime get logged again when reached.
+        loggedThrough = min(loggedThrough, now)
+        log(.addTime, at: date, offset: now, detail: "+\(TimeFormat.clock(seconds))")
+    }
+
+    /// The device clock was set: `delta` is how far wall-clock time jumped beyond
+    /// the real time that passed. Moves the run's dates with it so elapsed and
+    /// remaining time stay as they were. Clock-time alarms keep their wall-clock
+    /// time instead (see `retargetAlarm`).
+    public mutating func shiftClock(by delta: TimeInterval) {
+        guard !isEnded, delta != 0, alarmFireDate == nil else { return }
+        clock.shift(by: delta)
     }
 
     @discardableResult

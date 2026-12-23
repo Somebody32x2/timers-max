@@ -103,10 +103,44 @@ struct SettingsView: View {
                                        value: service.settings.quickAddAmounts.map(QuickAdd.label).joined(separator: " "))
                     }
                     .accessibilityIdentifier(AccessibilityID.settingsQuickAdd)
+                    NavigationLink {
+                        Form {
+                            Section {
+                                Toggle("Same as Quick Add Buttons", isOn: $service.settings.startQuickAddFollowsQuickAdd)
+                                    .accessibilityIdentifier(AccessibilityID.settingsStartQuickAddFollows)
+                            } footer: {
+                                Text("Start time buttons change a countdown's length before it starts.")
+                            }
+                            Section {
+                                if service.settings.startQuickAddFollowsQuickAdd {
+                                    ForEach(service.settings.quickAddAmounts, id: \.self) { amount in
+                                        Text(QuickAdd.label(amount))
+                                            .monospacedDigit()
+                                            .foregroundStyle(.secondary)
+                                            .accessibilityLabel(Text(TimeFormat.spoken(amount)))
+                                    }
+                                } else {
+                                    QuickAddChoicesPicker(selection: $service.settings.customStartQuickAddAmounts,
+                                                          identifier: AccessibilityID.startQuickAddChoice)
+                                }
+                            } footer: {
+                                if service.settings.startQuickAddFollowsQuickAdd {
+                                    Text("Uses your quick add buttons. Turn this off to choose a separate list.")
+                                } else {
+                                    Text("Choose up to \(QuickAdd.maxCount) amounts. Timers can override them in their own settings.")
+                                }
+                            }
+                        }
+                        .navigationTitle("Start Time Buttons")
+                    } label: {
+                        LabeledContent("Start Time Buttons",
+                                       value: service.settings.startQuickAddAmounts.map(QuickAdd.label).joined(separator: " "))
+                    }
+                    .accessibilityIdentifier(AccessibilityID.settingsStartQuickAdd)
                 } header: {
                     Text("Timer Display")
                 } footer: {
-                    Text("Quick add buttons extend a running timer by the chosen amount.")
+                    Text("Quick add buttons extend a running timer by the chosen amount. Start time buttons change a countdown's length before it starts.")
                 }
 
                 Section {

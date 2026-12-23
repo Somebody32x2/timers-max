@@ -40,7 +40,11 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Timers
+        CFBundleDisplayName: Timers Max
+        CFBundleName: Timers Max
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -57,7 +61,7 @@ targets:
           - CFBundleURLName: com.sam.timers
             CFBundleURLSchemes:
               - timers
-        NSAlarmKitUsageDescription: Timers uses alarms so a finishing timer can alert you even when the app is closed or your phone is silenced.
+        NSAlarmKitUsageDescription: Timers Max uses alarms so a finishing timer can alert you even when the app is closed or your phone is silenced.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.sam.timers
@@ -80,7 +84,9 @@ targets:
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: Timers Widgets
+        CFBundleDisplayName: Timers Max Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

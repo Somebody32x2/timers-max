@@ -102,6 +102,7 @@ struct TimerEditorView: View {
                 if kindChoice != .alarm { countInSection }
                 if kindChoice != .stopwatch { finishSection }
                 if kindChoice != .stopwatch { quickAddSection }
+                if kindChoice == .countdown { startQuickAddSection }
                 alertsSection
                 Section("Notes") {
                     TextField("Notes", text: $draft.notes, prompt: Text("Optional notes"), axis: .vertical)
@@ -316,6 +317,34 @@ struct TimerEditorView: View {
         }
     }
 
+    /// What this timer's start-time buttons are with `startQuickAdd == nil`.
+    private var startQuickAddDefaults: [TimeInterval] {
+        service.settings.startQuickAddFollowsQuickAdd ? timerQuickAddAmounts : service.settings.customStartQuickAddAmounts
+    }
+
+    private var timerQuickAddAmounts: [TimeInterval] {
+        draft.quickAdd.map(QuickAdd.normalized) ?? service.settings.quickAddAmounts
+    }
+
+    private var startQuickAddSection: some View {
+        Section {
+            QuickAddOverrideRows(amounts: $draft.startQuickAdd,
+                                 defaults: startQuickAddDefaults,
+                                 defaultIdentifier: AccessibilityID.editorStartQuickAddDefault,
+                                 choiceIdentifier: AccessibilityID.startQuickAddChoice)
+            if draft.startQuickAdd != nil {
+                Button("Copy Quick Add Buttons") {
+                    draft.startQuickAdd = timerQuickAddAmounts
+                }
+                .disabled(draft.startQuickAdd == timerQuickAddAmounts)
+            }
+        } header: {
+            Text("Start Time Buttons")
+        } footer: {
+            Text("Buttons that change the countdown's length before it starts. Choose up to \(QuickAdd.maxCount).")
+        }
+    }
+
     private var alertsSection: some View {
         Section {
             if kindChoice != .stopwatch {
@@ -448,6 +477,7 @@ struct TimerEditorView: View {
         definition.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         definition.kind = builtKind
         if kindChoice == .stopwatch { definition.quickAdd = nil }
+        if kindChoice != .countdown { definition.startQuickAdd = nil }
         if kindChoice == .alarm || kindChoice == .stopwatch {
             definition.repeatMode = .once
         } else {
@@ -471,6 +501,8 @@ struct TimerEditorView: View {
 struct QuickAddOverrideRows: View {
     @Binding var amounts: [TimeInterval]?
     let defaults: [TimeInterval]
+    var defaultIdentifier = AccessibilityID.editorQuickAddDefault
+    var choiceIdentifier = AccessibilityID.quickAddChoice
 
     var body: some View {
         Toggle(isOn: Binding(
@@ -479,12 +511,12 @@ struct QuickAddOverrideRows: View {
         )) {
             Text("Use Default (\(defaults.map(QuickAdd.label).joined(separator: ", ")))")
         }
-        .accessibilityIdentifier(AccessibilityID.editorQuickAddDefault)
+        .accessibilityIdentifier(defaultIdentifier)
         if amounts != nil {
             QuickAddChoicesPicker(selection: Binding(
                 get: { amounts ?? defaults },
                 set: { amounts = $0 }
-            ))
+            ), identifier: choiceIdentifier)
         }
     }
 }
@@ -493,6 +525,8 @@ struct QuickAddOverrideRows: View {
 /// Rows for a `Form` section.
 struct QuickAddChoicesPicker: View {
     @Binding var selection: [TimeInterval]
+    /// Row identifier prefix; each row appends ".<seconds>".
+    var identifier = AccessibilityID.quickAddChoice
 
     var body: some View {
         ForEach(QuickAdd.choices, id: \.self) { amount in
@@ -517,7 +551,7 @@ struct QuickAddChoicesPicker: View {
             .disabled(locked)
             .accessibilityLabel(Text(TimeFormat.spoken(amount)))
             .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityIdentifier("\(AccessibilityID.quickAddChoice).\(Int(amount))")
+            .accessibilityIdentifier("\(identifier).\(Int(amount))")
         }
     }
 }

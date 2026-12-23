@@ -30,6 +30,7 @@ struct TimerDetailView: View {
                 VStack(spacing: 16) {
                     controls(definition: definition, run: run)
                     quickAddRow(definition: definition, run: run)
+                    startTimeRow(definition: definition)
                 }
                 details(definition: definition, run: run)
                 if !definition.notes.isEmpty {
@@ -133,6 +134,74 @@ struct TimerDetailView: View {
         .tint(.secondary)
         .accessibilityLabel(Text("Edit Quick Add Buttons"))
         .accessibilityIdentifier(AccessibilityID.detailQuickAddEdit)
+    }
+
+    /// Capsule "+N" buttons changing an idle or ended countdown's start time, with a "−N"
+    /// capsule for the smallest amount; touch and hold a "+N" button to subtract it instead.
+    @ViewBuilder private func startTimeRow(definition: TimerDefinition) -> some View {
+        let amounts = service.startQuickAddAmounts(for: item)
+        if service.canAdjustStartTime(item), case .countdown(let duration) = definition.kind,
+           let smallest = amounts.min() {
+            VStack(spacing: 8) {
+                Text("Adjust start time")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { startTimeButtons(amounts, smallest: smallest, duration: duration) }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) { startTimeButtons(amounts, smallest: smallest, duration: duration) }
+                            .padding(.horizontal, 2)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func startTimeButtons(_ amounts: [TimeInterval], smallest: TimeInterval,
+                                               duration: TimeInterval) -> some View {
+        let range = QuickAdd.startTimeRange
+        Button {
+            service.adjustStartTime(item, by: -smallest)
+        } label: {
+            startTimeLabel(QuickAdd.minusLabel(smallest))
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .tint(.primary)
+        .disabled(duration <= range.lowerBound)
+        .accessibilityLabel(Text("Remove \(TimeFormat.spoken(smallest)) from start time"))
+        .accessibilityIdentifier("\(AccessibilityID.detailStartTimeMinus).\(Int(smallest))")
+        ForEach(amounts, id: \.self) { amount in
+            Button {
+                service.adjustStartTime(item, by: amount)
+            } label: {
+                startTimeLabel(QuickAdd.label(amount))
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(.primary)
+            .disabled(duration >= range.upperBound)
+            .contextMenu {
+                Button("Subtract \(QuickAdd.minusLabel(amount))", systemImage: "minus") {
+                    service.adjustStartTime(item, by: -amount)
+                }
+                .disabled(duration <= range.lowerBound)
+            }
+            .accessibilityLabel(Text("Add \(TimeFormat.spoken(amount)) to start time"))
+            .accessibilityAction(named: Text("Remove \(TimeFormat.spoken(amount)) from start time")) {
+                service.adjustStartTime(item, by: -amount)
+            }
+            .accessibilityIdentifier("\(AccessibilityID.detailStartTime).\(Int(amount))")
+        }
+    }
+
+    private func startTimeLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.body.weight(.semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 44, minHeight: 30)
     }
 
     // MARK: Kind-specific details

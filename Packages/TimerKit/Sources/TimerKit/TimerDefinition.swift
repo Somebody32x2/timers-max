@@ -156,6 +156,8 @@ public struct TimerDefinition: Codable, Hashable, Sendable, Identifiable {
     public var repeatMode: RepeatMode
     /// Quick-add buttons ("+10s", "+1m") in seconds; nil = app default.
     public var quickAdd: [TimeInterval]?
+    /// Start-time buttons that change a countdown's duration before it starts; nil = app default.
+    public var startQuickAdd: [TimeInterval]?
 
     public init(
         id: UUID = UUID(),
@@ -169,7 +171,8 @@ public struct TimerDefinition: Codable, Hashable, Sendable, Identifiable {
         overcount: Bool = true,
         alerts: AlertConfig = AlertConfig(),
         repeatMode: RepeatMode = .once,
-        quickAdd: [TimeInterval]? = nil
+        quickAdd: [TimeInterval]? = nil,
+        startQuickAdd: [TimeInterval]? = nil
     ) {
         self.id = id
         self.name = name
@@ -183,6 +186,25 @@ public struct TimerDefinition: Codable, Hashable, Sendable, Identifiable {
         self.alerts = alerts
         self.repeatMode = repeatMode
         self.quickAdd = quickAdd.map(QuickAdd.normalized)
+        self.startQuickAdd = startQuickAdd.map(QuickAdd.normalized)
+    }
+
+    /// Whether start-time buttons apply: only countdowns have a start time to change.
+    public var canAdjustStartTime: Bool {
+        if case .countdown = kind { return true }
+        return false
+    }
+
+    /// Changes a countdown's duration by `delta` seconds, clamped to `QuickAdd.startTimeRange`.
+    /// Returns false (and changes nothing) for other kinds or when already at the limit.
+    @discardableResult
+    public mutating func adjustStartTime(by delta: TimeInterval) -> Bool {
+        guard case .countdown(let duration) = kind else { return false }
+        let range = QuickAdd.startTimeRange
+        let adjusted = min(max(duration + delta, range.lowerBound), range.upperBound)
+        guard adjusted != duration else { return false }
+        kind = .countdown(adjusted)
+        return true
     }
 
     /// Copy with a fresh identity, for "Duplicate".
@@ -208,6 +230,13 @@ public enum QuickAdd {
     public static let choices: [TimeInterval] = [1, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600]
     /// At most this many buttons are shown.
     public static let maxCount = 4
+    /// Durations start-time buttons can reach: 1 second to 99 hours.
+    public static let startTimeRange: ClosedRange<TimeInterval> = 1...(99 * 3600)
+
+    /// Compact "minus" title: "−1s", "−1m 30s".
+    public static func minusLabel(_ seconds: TimeInterval) -> String {
+        "\u{2212}" + TimeFormat.short(seconds)
+    }
 
     /// Positive, de-duplicated, ascending, capped at `maxCount`.
     public static func normalized(_ amounts: [TimeInterval]) -> [TimeInterval] {

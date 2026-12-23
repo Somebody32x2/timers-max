@@ -11,6 +11,7 @@ enum AccessibilityID {
     static let timerCell = "board.timer"
     static let timerCellTime = "board.timer.time"
     static let timerCellStart = "board.timer.start"
+    static let cardStartTime = "board.timer.startTime"
 
     static let editorName = "editor.name"
     static let editorKind = "editor.kind"
@@ -21,11 +22,17 @@ enum AccessibilityID {
     static let editorSave = "editor.save"
     static let editorCancel = "editor.cancel"
     static let editorKeyboardDone = "editor.keyboardDone"
+    static let editorStartQuickAddDefault = "editor.startQuickAdd.useDefault"
+
+    static let quickAddChoice = "quickAdd.choice"
+    static let startQuickAddChoice = "startQuickAdd.choice"
 
     static let detailTime = "detail.time"
     static let detailPhase = "detail.phase"
     static let detailStart = "detail.start"
     static let detailAddTime = "detail.addTime"
+    static let detailStartTime = "detail.startTime"
+    static let detailStartTimeMinus = "detail.startTimeMinus"
     static let detailStop = "detail.stop"
     static let detailLap = "detail.lap"
     static let detailStats = "detail.stats"
@@ -35,6 +42,10 @@ enum AccessibilityID {
     static let historyList = "history.list"
     static let historyExportCSV = "history.export.csv"
     static let historyEventRow = "history.event"
+
+    static let settingsQuickAdd = "settings.quickAdd"
+    static let settingsStartQuickAdd = "settings.startQuickAdd"
+    static let settingsStartQuickAddFollows = "settings.startQuickAdd.follows"
 }
 
 /// Drives the Timers app through its accessibility identifiers and visible strings.

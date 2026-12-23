@@ -118,3 +118,41 @@ import Testing
         #expect(run.snapshot(at: at(5)).remaining == 6)
     }
 }
+
+@Suite struct StartTimeQuickAddTests {
+    @Test func adjustsCountdownWithinRange() {
+        var def = countdown(60)
+        #expect(def.canAdjustStartTime)
+        var changed = def.adjustStartTime(by: 300)
+        #expect(changed)
+        #expect(def.kind == .countdown(360))
+        changed = def.adjustStartTime(by: -1000)
+        #expect(changed)
+        #expect(def.kind == .countdown(1))
+        changed = def.adjustStartTime(by: -10)   // already at the 1 s floor
+        #expect(!changed)
+        changed = def.adjustStartTime(by: 400 * 3600)
+        #expect(changed)
+        #expect(def.kind == .countdown(99 * 3600))
+    }
+
+    @Test func otherKindsAreUnchanged() {
+        var watch = TimerDefinition(name: "W", kind: .stopwatch)
+        #expect(!watch.canAdjustStartTime)
+        let changed = watch.adjustStartTime(by: 60)
+        #expect(!changed)
+        #expect(watch.kind == .stopwatch)
+    }
+
+    @Test func startQuickAddRoundTripsAndOldDataDecodes() throws {
+        var def = countdown(60)
+        def.startQuickAdd = [30, 1]
+        let decoded = try JSONDecoder().decode(TimerDefinition.self, from: JSONEncoder().encode(def))
+        #expect(decoded.startQuickAdd == [30, 1])
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(def)) as! [String: Any]
+        json.removeValue(forKey: "startQuickAdd")
+        let old = try JSONDecoder().decode(TimerDefinition.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(old.startQuickAdd == nil)
+        #expect(QuickAdd.minusLabel(60) == "\u{2212}1m")
+    }
+}

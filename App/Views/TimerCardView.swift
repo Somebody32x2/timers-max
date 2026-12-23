@@ -63,6 +63,7 @@ struct TimerCardView: View {
             ProgressBar(progress: face.progress, tint: face.isOvertime ? .red : tint)
             HStack(spacing: 8) {
                 quickAddButton(face)
+                startTimeButton(face)
                 Spacer(minLength: 0)
                 secondaryButton(face, run: run)
                 primaryButton(face, run: run)
@@ -144,6 +145,12 @@ struct TimerCardView: View {
         if face.isActive, !face.isStopwatch {
             ForEach(service.quickAddAmounts(for: item), id: \.self) { amount in
                 Button("Add \(TimeFormat.spoken(amount))") { service.addTime(item, seconds: amount) }
+            }
+        }
+        if !face.isActive, service.canAdjustStartTime(item) {
+            ForEach(service.startQuickAddAmounts(for: item), id: \.self) { amount in
+                Button("Add \(TimeFormat.spoken(amount)) to start time") { service.adjustStartTime(item, by: amount) }
+                Button("Remove \(TimeFormat.spoken(amount)) from start time") { service.adjustStartTime(item, by: -amount) }
             }
         }
         if face.phase == .finished {
@@ -271,6 +278,32 @@ struct TimerCardView: View {
                 .accessibilityLabel(Text("Add Time to \(item.name)"))
             }
             .tint(face.isOvertime ? .red : .primary)
+        }
+    }
+
+    /// "+1m" capsule lengthening an idle or finished countdown's start time by the first
+    /// start-time amount (touch and hold for every "+" and "−" amount).
+    @ViewBuilder private func startTimeButton(_ face: TimerFace) -> some View {
+        if !face.isActive, service.canAdjustStartTime(item),
+           let first = service.startQuickAddAmounts(for: item).first {
+            Menu {
+                StartTimeMenuItems(item: item)
+            } label: {
+                Text(QuickAdd.label(first))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minHeight: 24)
+            } primaryAction: {
+                service.adjustStartTime(item, by: first)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(.primary)
+            .accessibilityLabel(Text("Add \(TimeFormat.spoken(first)) to start time of \(item.name)"))
+            .accessibilityHint(Text("Touch and hold for more amounts"))
+            .accessibilityIdentifier("\(AccessibilityID.cardStartTime).\(item.name)")
         }
     }
 

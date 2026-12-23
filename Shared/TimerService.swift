@@ -134,6 +134,7 @@ final class TimerService {
 
     /// Starts (or restarts) a timer now.
     func start(_ item: TimerItem, at date: Date = .now) {
+        followClockChange()
         if let run = item.run, !run.isEnded { stop(item, at: date) }
         item.run = TimerRun(definition: item.definition, defaultCountIn: settings.defaultCountIn, startedAt: date)
         item.persistedEventCount = 0
@@ -161,13 +162,44 @@ final class TimerService {
         run.isPaused ? resume(item, at: date) : pause(item, at: date)
     }
 
+    /// "+N". On a run that finished at zero (a ringing alarm's snooze) it restarts
+    /// the countdown; the run's history record is redone when it finishes again.
     func addTime(_ item: TimerItem, seconds: TimeInterval = 60, at date: Date = .now) {
-        mutate(item, .timeAdded, at: date) { $0.addTime(seconds, at: date) }
+        followClockChange()
+        guard var run = item.run, run.canAddTime else { return }
+        let snoozes = run.isEnded
+        if !snoozes { run.advance(to: date) }
+        run.addTime(seconds, at: date)
+        item.run = run
+        if snoozes { deleteRecord(of: run) }
+        commit(item, .timeAdded, at: date)
     }
 
     /// "+N" amounts for `item`: its own, else the app default.
     func quickAddAmounts(for item: TimerItem) -> [TimeInterval] {
         item.definition.quickAdd.map(QuickAdd.normalized) ?? settings.quickAddAmounts
+    }
+
+    /// Start-time amounts for `item`: its own list, else the app default (which may follow
+    /// the quick-add buttons, the timer's own ones included).
+    func startQuickAddAmounts(for item: TimerItem) -> [TimeInterval] {
+        if let own = item.definition.startQuickAdd { return QuickAdd.normalized(own) }
+        return settings.startQuickAddFollowsQuickAdd ? quickAddAmounts(for: item) : settings.customStartQuickAddAmounts
+    }
+
+    /// Whether start-time buttons show for `item`: an idle or ended countdown.
+    func canAdjustStartTime(_ item: TimerItem) -> Bool {
+        item.definition.canAdjustStartTime && !item.isActive
+    }
+
+    /// Lengthens (positive `seconds`) or shortens a countdown's saved duration before it starts.
+    func adjustStartTime(_ item: TimerItem, by seconds: TimeInterval) {
+        guard canAdjustStartTime(item) else { return }
+        var definition = item.definition
+        guard definition.adjustStartTime(by: seconds) else { return }
+        // An ended run would keep showing "Done"; clear it so the face shows the new start time.
+        if item.run != nil { reset(item) }
+        update(item, definition: definition)
     }
 
     func lap(_ item: TimerItem, at date: Date = .now) {
@@ -194,6 +226,7 @@ final class TimerService {
     /// changes, finish, overtime) and finalizes runs that ended. Call at launch,
     /// on foreground and from the UI refresh loop.
     func refresh(at date: Date = .now) {
+        followClockChange()
         let items = activeItems()
         for item in items {
             guard var run = item.run else { continue }
@@ -213,8 +246,10 @@ final class TimerService {
         lastTick = date
     }
 
-    /// Re-resolves clock-time alarms after a time-zone or clock change.
+    /// After a time-zone or clock change: keeps running timers' elapsed time and
+    /// re-resolves clock-time alarms, then reschedules every alert.
     func handleClockChange(at date: Date = .now) {
+        followClockChange(notifying: false)
         for item in activeItems() {
             guard var run = item.run else { continue }
             run.retargetAlarm(now: date)
@@ -226,7 +261,43 @@ final class TimerService {
 
     // MARK: Internals
 
+    /// Detects a device clock change since the last check (also one made while the
+    /// app was suspended or killed, as long as the device did not restart) and moves
+    /// active runs with it, so a set clock never makes a timer jump. The anchor is in
+    /// the app-group defaults so the app and its extensions correct each run once.
+    private func followClockChange(notifying: Bool = true) {
+        let defaults = AppGroup.defaults
+        let current = ClockAnchor.now()
+        let stored = defaults.data(forKey: Self.clockAnchorKey).flatMap { try? JSONDecoder().decode(ClockAnchor.self, from: $0) }
+        let change = stored.flatMap { $0.clockChange(to: current) }
+        if let change, abs(change) < ClockAnchor.tolerance { return }
+        defaults.set(try? JSONEncoder().encode(current), forKey: Self.clockAnchorKey)
+        guard let change else { return }
+        var moved: [TimerItem] = []
+        for item in activeItems() {
+            guard var run = item.run else { continue }
+            let before = run
+            run.shiftClock(by: change)
+            guard run != before else { continue }
+            item.run = run
+            moved.append(item)
+        }
+        guard !moved.isEmpty else { return }
+        save()
+        if notifying { for item in moved { notify(item, .edited) } }
+    }
+
+    private static let clockAnchorKey = "clockAnchor"
+
+    private func deleteRecord(of run: TimerRun) {
+        let id = run.id
+        for record in (try? context.fetch(FetchDescriptor<RunRecord>(predicate: #Predicate { $0.id == id }))) ?? [] {
+            context.delete(record)
+        }
+    }
+
     private func mutate(_ item: TimerItem, _ change: TimerChange, at date: Date, _ body: (inout TimerRun) -> Void) {
+        followClockChange()
         guard var run = item.run, !run.isEnded else { return }
         run.advance(to: date)
         body(&run)

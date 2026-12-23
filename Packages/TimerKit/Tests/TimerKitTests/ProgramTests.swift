@@ -35,6 +35,26 @@ import Testing
         let s34 = run.snapshot(at: at(34)); #expect(s34.remaining == 219, "\(s34)")
     }
 
+    @Test func addedTimeLengthensTheCurrentSegmentOnly() {
+        var run = TimerRun(definition: Presets.tabata(), defaultCountIn: .off, startedAt: t0)
+        // First work runs 13..33; +15 s at 20 makes it run to 48.
+        run.addTime(15, at: at(20))
+        let s = run.snapshot(at: at(20))
+        #expect(s.segment?.segment.name == "Work")
+        #expect(s.segmentRemaining == 28)
+        #expect(run.snapshot(at: at(47)).segment?.segment.role == .work)
+        let rest = run.snapshot(at: at(49))
+        #expect(rest.segment?.segment.role == .rest)
+        #expect(rest.segmentRemaining == 9)
+        #expect(run.snapshot(at: at(34)).remaining == 234)
+        let boundary = run.timeline.segmentBoundaries(in: 21...60).first
+        #expect(boundary?.offset == 48)
+        #expect(boundary?.segment.segment.role == .rest)
+        run.advance(to: at(60))
+        // Rest at 48 (not 33), then the next work after its usual 10 s.
+        #expect(run.events.filter { $0.kind == .segmentChange && $0.date > at(20) }.map(\.date) == [at(48), at(58)])
+    }
+
     @Test func zeroLengthSegmentsAreSkipped() {
         let program = Program(nodes: [
             .segment(Segment(name: "A", duration: 10)),

@@ -83,8 +83,9 @@ public enum AlertScheduler {
         }
 
         let duration = timeline.duration
-        if config.halfway, let duration, duration > 0 {
-            add(c + duration / 2, .halfway)
+        // Halfway of the timer as defined: added time must not announce "halfway" a second time.
+        if config.halfway, let base = timeline.baseDuration, base > 0 {
+            add(c + base / 2, .halfway)
         }
         if let every = config.every {
             let upper = duration.map { c + $0 } ?? range.upperBound

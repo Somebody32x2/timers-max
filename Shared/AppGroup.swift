@@ -40,6 +40,27 @@ struct AppSettings: Codable, Hashable, Sendable {
     /// Typeface of the big timer digits; nil = `.standard`.
     var timerFont: TimerFontStyle?
 
+    /// Start-time buttons: nil/true = same as the quick-add buttons; false = `startQuickAdd`.
+    var startQuickAddMatchesQuickAdd: Bool?
+    /// Separate default start-time amounts in seconds; nil = `QuickAdd.defaultAmounts`.
+    var startQuickAdd: [TimeInterval]?
+
+    var startQuickAddFollowsQuickAdd: Bool {
+        get { startQuickAddMatchesQuickAdd ?? true }
+        set { startQuickAddMatchesQuickAdd = newValue }
+    }
+
+    /// The separate start-time list (used when `startQuickAddFollowsQuickAdd` is off).
+    var customStartQuickAddAmounts: [TimeInterval] {
+        get { QuickAdd.normalized(startQuickAdd ?? QuickAdd.defaultAmounts) }
+        set { startQuickAdd = QuickAdd.normalized(newValue) }
+    }
+
+    /// Default start-time amounts: the quick-add buttons or the separate list.
+    var startQuickAddAmounts: [TimeInterval] {
+        startQuickAddFollowsQuickAdd ? quickAddAmounts : customStartQuickAddAmounts
+    }
+
     var quickAddAmounts: [TimeInterval] {
         get { QuickAdd.normalized(quickAdd ?? QuickAdd.defaultAmounts) }
         set { quickAdd = QuickAdd.normalized(newValue) }

@@ -65,6 +65,11 @@ struct TimerMenuItems: View {
                 }
             } else {
                 Button("Start", systemImage: "play.fill") { service.start(item) }
+                if service.canAdjustStartTime(item) {
+                    Menu("Start Time", systemImage: "timer") {
+                        StartTimeMenuItems(item: item)
+                    }
+                }
             }
             if run != nil {
                 Button("Reset", systemImage: "arrow.counterclockwise") { service.reset(item) }
@@ -101,5 +106,28 @@ struct TimerMenuItems: View {
         item.board = board
         service.save()
         service.reloadWidgets()
+    }
+}
+
+/// Menu items changing a countdown's start time: each "+N" amount, then each "−N".
+struct StartTimeMenuItems: View {
+    let item: TimerItem
+
+    @Environment(TimerService.self) private var service
+
+    var body: some View {
+        let amounts = service.startQuickAddAmounts(for: item)
+        Section {
+            ForEach(amounts, id: \.self) { amount in
+                Button(QuickAdd.label(amount)) { service.adjustStartTime(item, by: amount) }
+                    .accessibilityLabel(Text("Add \(TimeFormat.spoken(amount)) to start time"))
+            }
+        }
+        Section {
+            ForEach(amounts, id: \.self) { amount in
+                Button(QuickAdd.minusLabel(amount)) { service.adjustStartTime(item, by: -amount) }
+                    .accessibilityLabel(Text("Remove \(TimeFormat.spoken(amount)) from start time"))
+            }
+        }
     }
 }

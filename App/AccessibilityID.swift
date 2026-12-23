@@ -28,6 +28,9 @@ enum AccessibilityID {
     static let editorAddSegment = "editor.addSegment"
     static let editorQuickAddDefault = "editor.quickAdd.default" // toggle: use the app's default amounts
     static let quickAddChoice = "quickAdd.choice"   // + ".<seconds>": amount row in a quick-add picker
+    static let startQuickAddChoice = "startQuickAdd.choice"   // + ".<seconds>": amount row in a start-time picker
+    static let editorStartQuickAddDefault = "editor.startQuickAdd.useDefault" // toggle "Use default" in the editor
+    static let cardStartTime = "board.timer.startTime"       // + ".<timer name>": tile's start-time "+" button
     static let editorSave = "editor.save"
     static let editorCancel = "editor.cancel"
 
@@ -40,6 +43,8 @@ enum AccessibilityID {
     static let detailStop = "detail.stop"
     static let detailAddTime = "detail.addTime"     // + ".<seconds>": quick-add ("+10s") buttons
     static let detailQuickAddEdit = "detail.addTime.edit"
+    static let detailStartTime = "detail.startTime"           // + ".<seconds>": start-time "+1m" buttons (idle countdown)
+    static let detailStartTimeMinus = "detail.startTimeMinus" // + ".<seconds>": start-time "−1m" buttons
     static let detailLap = "detail.lap"
     static let detailStats = "detail.stats"
 
@@ -57,4 +62,6 @@ enum AccessibilityID {
     // Settings
     static let settingsTimerFont = "settings.timerFont"
     static let settingsQuickAdd = "settings.quickAdd"
+    static let settingsStartQuickAdd = "settings.startQuickAdd"                 // navigation row to the start-time buttons page
+    static let settingsStartQuickAddFollows = "settings.startQuickAdd.follows"  // toggle "Same as Quick Add Buttons"
 }

@@ -51,6 +51,62 @@ final class TimersUITests: XCTestCase {
     }
 
     @MainActor
+    func testStartTimeQuickButtons() {
+        let driver = launch()
+        let app = driver.app
+        driver.createCountdown(name: "Pasta", minutes: 1, seconds: 0, countIn: 0)
+        driver.openDetail("Pasta")
+        let time = driver.detailTime
+        XCTAssertTrue(driver.wait(time, until: "label CONTAINS %@", ["01:00"], timeout: 5),
+                      "Start time is \(time.label)")
+
+        // Start-time buttons follow the quick-add amounts (+10s/+1m/+5m) by default.
+        driver.tap("\(AccessibilityID.detailStartTime).60")
+        XCTAssertTrue(driver.wait(time, until: "label CONTAINS %@", ["02:00"], timeout: 5),
+                      "+1m did not lengthen the start time, label is \(time.label)")
+
+        // "−10s": a visible button, or revealed by long-pressing "+10s".
+        let minus = driver.element("\(AccessibilityID.detailStartTimeMinus).10")
+        if !minus.waitForExistence(timeout: 2) {
+            let plus = driver.element("\(AccessibilityID.detailStartTime).10")
+            driver.reveal(plus)
+            plus.press(forDuration: 1.2)
+        }
+        driver.tap("\(AccessibilityID.detailStartTimeMinus).10")
+        XCTAssertTrue(driver.wait(time, until: "label CONTAINS %@", ["01:50"], timeout: 5),
+                      "−10s did not shorten the start time, label is \(time.label)")
+
+        // Running: the start-time buttons give way to the quick-add buttons.
+        driver.tap(AccessibilityID.detailStart)
+        XCTAssertTrue(driver.waitForDisappearance(driver.element("\(AccessibilityID.detailStartTime).60"), timeout: 5),
+                      "Start-time buttons still shown while running")
+        XCTAssertTrue(driver.element("\(AccessibilityID.detailAddTime).60").waitForExistence(timeout: 10),
+                      "Quick-add buttons missing while running")
+        driver.tap(AccessibilityID.detailStop)
+        driver.pause(1)
+        driver.closeDetail()
+
+        // A separate list in Settings: stop following the quick-add buttons, add +1s.
+        driver.open(.settings)
+        driver.tap(AccessibilityID.settingsStartQuickAdd)
+        var follows = app.switches[AccessibilityID.settingsStartQuickAddFollows].firstMatch
+        if !follows.waitForExistence(timeout: 5) { follows = driver.element(AccessibilityID.settingsStartQuickAddFollows) }
+        XCTAssertTrue(driver.reveal(follows), "Follow quick-add switch not found")
+        driver.setSwitch(follows, on: false)
+        XCTAssertTrue(driver.wait(follows, until: "value == %@", ["0"], timeout: 5),
+                      "Follow switch still on, value is \(String(describing: follows.value))")
+        driver.pause(0.5)
+        driver.tap("\(AccessibilityID.startQuickAddChoice).1")
+        driver.pause(0.5)
+
+        driver.createCountdown(name: "Rice", minutes: 2, seconds: 0, countIn: 0)
+        driver.openDetail("Rice")
+        let plusOne = driver.element("\(AccessibilityID.detailStartTime).1")
+        if !plusOne.waitForExistence(timeout: 5) { driver.reveal(plusOne) }
+        XCTAssertTrue(plusOne.waitForExistence(timeout: 5), "Custom +1s start-time button missing")
+    }
+
+    @MainActor
     func testIntervalProgram() {
         let driver = launch()
         driver.startPreset("Tabata")

@@ -79,15 +79,15 @@ func countdown(_ seconds: TimeInterval, countIn: Int = 0, overcount: Bool = true
         #expect(alerts[1].message == "30 seconds over")
     }
 
-    @Test func addTimeInOvertimeReturnsBeforeZero() {
+    @Test func addTimeInOvertimeCountsDownFromNow() {
         var run = TimerRun(definition: countdown(60), defaultCountIn: .off, startedAt: t0)
         run.addTime(60, at: at(70))
         let s = run.snapshot(at: at(70))
         #expect(!s.isOvertime)
-        #expect(s.remaining == 50)
+        #expect(s.remaining == 60)
         run.advance(to: at(200))
         #expect(run.events.filter { $0.kind == .finish }.count == 2)
-        #expect(run.events.filter { $0.kind == .finish }.last?.date == at(120))
+        #expect(run.events.filter { $0.kind == .finish }.last?.date == at(130))
     }
 
     @Test func cancelBeforeZeroIsCancel() {
@@ -96,6 +96,120 @@ func countdown(_ seconds: TimeInterval, countIn: Int = 0, overcount: Bool = true
         #expect(run.endReason == .cancelled)
         #expect(run.events.last?.kind == .cancel)
         #expect(run.snapshot(at: at(999)).remaining == 40)
+    }
+}
+
+@Suite struct AddTimeTests {
+    @Test func remainingCanExceedTheOriginalDuration() {
+        var run = TimerRun(definition: countdown(300), defaultCountIn: .off, startedAt: t0)
+        run.addTime(300, at: at(10))
+        let s = run.snapshot(at: at(10))
+        #expect(s.remaining == 590)
+        #expect(s.elapsed == 10)
+        #expect(s.primaryText == "09:50")
+        #expect(abs(s.progress - 10.0 / 600) < 1e-9)
+        #expect(run.finishDate == at(600))
+        // Time keeps running normally afterwards.
+        #expect(run.snapshot(at: at(100)).remaining == 500)
+    }
+
+    @Test func addingDuringCountInKeepsTheCountIn() {
+        var run = TimerRun(definition: countdown(60, countIn: 3), defaultCountIn: .off, startedAt: t0)
+        run.addTime(30, at: at(1))
+        #expect(run.snapshot(at: at(1)).position == .countIn(remaining: 2))
+        #expect(run.snapshot(at: at(3)).remaining == 90)
+        #expect(run.finishDate == at(93))
+    }
+
+    @Test func addingRightAfterTheCountInDoesNotRestartIt() {
+        var run = TimerRun(definition: countdown(60, countIn: 3), defaultCountIn: .off, startedAt: t0)
+        run.addTime(60, at: at(13))
+        let s = run.snapshot(at: at(13))
+        #expect(!s.isCountingIn)
+        #expect(s.remaining == 110)
+    }
+
+    @Test func repeatedAddsAccumulate() {
+        var run = TimerRun(definition: countdown(10), defaultCountIn: .off, startedAt: t0)
+        for _ in 0..<5 { run.addTime(10, at: at(5)) }
+        #expect(run.snapshot(at: at(5)).remaining == 55)
+        #expect(run.events.filter { $0.kind == .addTime }.count == 5)
+    }
+
+    @Test func addingWhilePausedExtendsWithoutResuming() {
+        var run = TimerRun(definition: countdown(60), defaultCountIn: .off, startedAt: t0)
+        run.pause(at: at(20))
+        run.addTime(60, at: at(30))
+        #expect(run.isPaused)
+        #expect(run.snapshot(at: at(40)).remaining == 100)
+        run.resume(at: at(50))
+        #expect(run.finishDate == at(150))
+    }
+
+    @Test func snoozeRestartsARunThatFinishedAtZero() {
+        var run = TimerRun(definition: countdown(30, overcount: false), defaultCountIn: .off, startedAt: t0)
+        run.advance(to: at(40))
+        #expect(run.endReason == .finished)
+        run.addTime(60, at: at(45))
+        #expect(!run.isEnded)
+        let s = run.snapshot(at: at(45))
+        #expect(s.remaining == 60)
+        #expect(!s.isOvertime)
+        run.advance(to: at(200))
+        #expect(run.endedAt == at(105))
+        #expect(run.events.filter { $0.kind == .finish }.map(\.date) == [at(30), at(105)])
+    }
+
+    @Test func stoppedRunsAndStopwatchesTakeNoTime() {
+        var stopped = TimerRun(definition: countdown(30), defaultCountIn: .off, startedAt: t0)
+        stopped.stop(at: at(10))
+        stopped.addTime(60, at: at(20))
+        #expect(stopped.isEnded)
+        var watch = TimerRun(definition: TimerDefinition(name: "SW", kind: .stopwatch), defaultCountIn: .off, startedAt: t0)
+        watch.addTime(60, at: at(5))
+        #expect(watch.snapshot(at: at(5)).elapsed == 5)
+    }
+
+    @Test func extendsOnlyTheCurrentCycleOfARepeat() {
+        var run = TimerRun(definition: countdown(10, repeatMode: .times(3)), defaultCountIn: .off, startedAt: t0)
+        run.addTime(5, at: at(12)) // cycle 2, 2 s in
+        #expect(run.snapshot(at: at(12)).segmentRemaining == 13)
+        // Cycle 3 starts at 25 with its normal length.
+        let third = run.snapshot(at: at(26))
+        #expect(third.segmentRemaining == 9)
+        if case .running(_, let cycle, _) = third.position { #expect(cycle == 2) } else { Issue.record("\(third.position)") }
+        #expect(run.finishDate == at(35))
+    }
+
+    @Test func halfwayIsNotAnnouncedAgainAfterAddingTime() {
+        var run = TimerRun(definition: countdown(60, alerts: AlertConfig(halfway: true)), defaultCountIn: .off, startedAt: t0)
+        run.addTime(120, at: at(40))
+        let alerts = AlertScheduler.crossed(for: run, from: at(40), to: at(200))
+        #expect(!alerts.contains { $0.kind == .halfway })
+        #expect(alerts.last?.kind == .finish)
+        #expect(alerts.last?.offset == 180)
+    }
+
+    @Test func clockShiftKeepsRemainingTime() {
+        var run = TimerRun(definition: countdown(600), defaultCountIn: .off, startedAt: t0)
+        run.pause(at: at(100))
+        run.resume(at: at(160))
+        // The device clock is set one hour ahead at 200 s.
+        run.shiftClock(by: 3600)
+        #expect(run.snapshot(at: at(3800)).remaining == 460)
+        #expect(run.finishDate == at(4260))
+    }
+
+    @Test func runsSavedBeforeAddedTimeStillDecode() throws {
+        var run = TimerRun(definition: countdown(60), defaultCountIn: .off, startedAt: t0)
+        run.pause(at: at(50))
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
+        json.removeValue(forKey: "addedTime")
+        var clock = json["clock"] as! [String: Any]
+        clock["adjustment"] = 30 // "+30 s" stored the old way
+        json["clock"] = clock
+        let decoded = try JSONDecoder().decode(TimerRun.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.snapshot(at: at(50)).remaining == 40)
     }
 }
 

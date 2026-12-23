@@ -27,10 +27,20 @@ import Testing
         #expect(clock.pauses.count == 1)
     }
 
-    @Test func addTimeReducesElapsed() {
-        var clock = RunClock(startedAt: t0)
-        clock.addTime(60)
-        #expect(clock.elapsed(at: t0.addingTimeInterval(30)) == -30)
+    @Test func clockChangeIsMeasuredAgainstMonotonicTime() {
+        let before = ClockAnchor(wall: t0, monotonic: 1_000, boot: "A")
+        // 60 s really passed, but the wall clock moved 3660 s: set one hour ahead.
+        #expect(before.clockChange(to: ClockAnchor(wall: t0.addingTimeInterval(3_660), monotonic: 1_060, boot: "A")) == 3_600)
+        #expect(before.clockChange(to: ClockAnchor(wall: t0.addingTimeInterval(-540), monotonic: 1_060, boot: "A")) == -600)
+        // After a restart nothing can be compared.
+        #expect(before.clockChange(to: ClockAnchor(wall: t0.addingTimeInterval(60), monotonic: 1_060, boot: "B")) == nil)
+        #expect(before.clockChange(to: ClockAnchor(wall: t0.addingTimeInterval(60), monotonic: 10, boot: "A")) == nil)
+    }
+
+    @Test func liveAnchorsAgreeWithoutAClockChange() {
+        let a = ClockAnchor.now()
+        let b = ClockAnchor.now()
+        #expect(abs(a.clockChange(to: b) ?? .infinity) < ClockAnchor.tolerance)
     }
 
     @Test func clockSetBackwardsNeverGoesNegative() {
