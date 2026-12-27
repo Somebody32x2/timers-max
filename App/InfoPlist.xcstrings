@@ -1,0 +1,29 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAlarmKitUsageDescription" : {
+      "comment" : "Permission prompt for system alarms",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timers Max uses alarms so a finishing timer can alert you even when the app is closed or your phone is silenced."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Timers Max nutzt Wecker, damit dich ein ablaufender Timer auch bei geschlossener App oder stummem Telefon benachrichtigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Timers Max usa alarmas para avisarte cuando termine un temporizador, aunque la app esté cerrada o el teléfono en silencio."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,10 @@
+APP=timers
+VERSION=1.2
+SOURCE=8bd4a80fab2fdb01aa0a286047b2deac53e415da
+BRANCH=xcode-cloud-test
+BUNDLE_IDS='com.samuelshuster.timersmax com.samuelshuster.timersmax.widgets'
+REQUIRE_ENTITLEMENTS=''
+REQUIRE_INFO_KEYS=''
+REQUIRE_FILES=''
+REQUIRE_INFO_VALUES=''
+STEP_MAX_MIN=30

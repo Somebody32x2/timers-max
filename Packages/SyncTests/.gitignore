@@ -1,0 +1,3 @@
+.build/
+# Links made by test.sh.
+Sources/SyncCore/

@@ -1,0 +1,3 @@
+.build/
+# Regenerated from git by check.sh before every build.
+Sources/OpenNewStore/Models.swift
