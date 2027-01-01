@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcresult
+build.log
+*.log
+Timers.xcodeproj/
+build/
+__pycache__/

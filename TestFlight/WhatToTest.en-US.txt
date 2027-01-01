@@ -1,0 +1,21 @@
+Siri, Shortcuts, widgets and controls. Please try:
+
+Say to Siri (iPhone)
+- "Start Tea in Timers Max" (any timer of yours)
+- "Start a Tabata in Timers Max" (any preset)
+- "How long is left in Timers Max?" With two timers running it should name both.
+- "Pause the timer in Timers Max", "Add a minute in Timers Max". With two timers running it should ask which one.
+- "Start the stopwatch in Timers Max", then "Lap the stopwatch in Timers Max"
+- iOS 27, with Timers Max open: "Set a timer for 5 minutes." Does it land in Timers Max or in Clock?
+
+Say to Siri (Apple Watch)
+- "Start a Tea in Timers Max", "How long is left in Timers Max"
+
+Widgets and controls
+- iPhone: the new "One Timer" widget, and "Your Timer" and "Stopwatch" in Control Center or on the Action button
+- Apple Watch: "Start a Preset" in the Smart Stack or on a watch face, and "Start Preset" and "Start Stopwatch" in Control Center
+
+- Apple Watch: do your Timers complications still show after the update?
+
+Each timer should alert exactly once, on the device where you started it. On the watch, tap the alert: it should open the timer and not come back over it.
+The phrases are also in Settings > Siri and Shortcuts.

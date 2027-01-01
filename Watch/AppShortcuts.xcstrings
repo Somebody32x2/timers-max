@@ -1,0 +1,105 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Start ${preset} preset in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start ${preset} preset in ${applicationName}",
+              "Start a ${preset} in ${applicationName}",
+              "Start a preset in ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Starte die Vorlage ${preset} in ${applicationName}",
+              "Starte einen Timer ${preset} in ${applicationName}",
+              "Starte eine Vorlage in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Inicia el preajuste ${preset} en ${applicationName}",
+              "Inicia un ${preset} en ${applicationName}",
+              "Inicia un preajuste en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Start the stopwatch in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start the stopwatch in ${applicationName}",
+              "Start a ${applicationName} stopwatch"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Starte die Stoppuhr in ${applicationName}",
+              "Starte eine Stoppuhr mit ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Inicia el cronómetro en ${applicationName}",
+              "Inicia un cronómetro de ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "How much time is left in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "How much time is left in ${applicationName}",
+              "How long is left in ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Wie viel Zeit bleibt in ${applicationName}",
+              "Wie lange läuft es noch in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Cuánto tiempo queda en ${applicationName}",
+              "Cuánto falta en ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

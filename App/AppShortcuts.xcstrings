@@ -1,0 +1,368 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Start ${timer} in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start ${timer} in ${applicationName}",
+              "Start a ${applicationName} timer"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Starte ${timer} in ${applicationName}",
+              "Starte einen Timer mit ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Inicia ${timer} en ${applicationName}",
+              "Inicia un temporizador de ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Start a ${preset} in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start a ${preset} in ${applicationName}",
+              "Start ${preset} preset in ${applicationName}",
+              "Start a preset in ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Starte einen Timer ${preset} in ${applicationName}",
+              "Starte die Vorlage ${preset} in ${applicationName}",
+              "Starte eine Vorlage in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Inicia un ${preset} en ${applicationName}",
+              "Inicia el preajuste ${preset} en ${applicationName}",
+              "Inicia un preajuste en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "How much time is left in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "How much time is left in ${applicationName}",
+              "How long is left in ${applicationName}",
+              "How much time is left on ${timer} in ${applicationName}",
+              "How long is left on ${timer} in ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Wie viel Zeit bleibt in ${applicationName}",
+              "Wie lange läuft es noch in ${applicationName}",
+              "Wie viel Zeit bleibt bei ${timer} in ${applicationName}",
+              "Wie lange läuft ${timer} noch in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Cuánto tiempo queda en ${applicationName}",
+              "Cuánto falta en ${applicationName}",
+              "Cuánto tiempo queda de ${timer} en ${applicationName}",
+              "Cuánto falta para ${timer} en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Pause my timer in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pause my timer in ${applicationName}",
+              "Pause the timer in ${applicationName}",
+              "Pause ${timer} in ${applicationName}",
+              "Pause a ${applicationName} timer"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Pausiere meinen Timer in ${applicationName}",
+              "Halte den Timer in ${applicationName} an",
+              "Halte ${timer} in ${applicationName} an",
+              "Halte einen Timer in ${applicationName} an"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Pausa mi temporizador en ${applicationName}",
+              "Pausa el temporizador en ${applicationName}",
+              "Pausa ${timer} en ${applicationName}",
+              "Pausa un temporizador de ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Resume my timer in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Resume my timer in ${applicationName}",
+              "Resume the timer in ${applicationName}",
+              "Resume ${timer} in ${applicationName}",
+              "Resume a ${applicationName} timer"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Setze meinen Timer in ${applicationName} fort",
+              "Setze den Timer in ${applicationName} fort",
+              "Setze ${timer} in ${applicationName} fort",
+              "Setze einen Timer in ${applicationName} fort"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Reanuda mi temporizador en ${applicationName}",
+              "Reanuda el temporizador en ${applicationName}",
+              "Reanuda ${timer} en ${applicationName}",
+              "Reanuda un temporizador de ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Stop the timer in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Stop the timer in ${applicationName}",
+              "Stop my timer in ${applicationName}",
+              "Stop ${timer} in ${applicationName}",
+              "Stop a ${applicationName} timer"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Stoppe den Timer in ${applicationName}",
+              "Stoppe meinen Timer in ${applicationName}",
+              "Stoppe ${timer} in ${applicationName}",
+              "Stoppe einen Timer in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Detén el temporizador en ${applicationName}",
+              "Detén mi temporizador en ${applicationName}",
+              "Detén ${timer} en ${applicationName}",
+              "Detén un temporizador de ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Add a minute in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Add a minute in ${applicationName}",
+              "Add time in ${applicationName}",
+              "Add a minute to ${timer} in ${applicationName}",
+              "Add time to ${timer} in ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Füge in ${applicationName} eine Minute hinzu",
+              "Füge in ${applicationName} Zeit hinzu",
+              "Füge ${timer} in ${applicationName} eine Minute hinzu",
+              "Füge ${timer} in ${applicationName} Zeit hinzu"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Añade un minuto en ${applicationName}",
+              "Añade tiempo en ${applicationName}",
+              "Añade un minuto a ${timer} en ${applicationName}",
+              "Añade tiempo a ${timer} en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Start the stopwatch in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start the stopwatch in ${applicationName}",
+              "Start a stopwatch in ${applicationName}",
+              "Start a ${applicationName} stopwatch"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Starte die Stoppuhr in ${applicationName}",
+              "Starte eine Stoppuhr in ${applicationName}",
+              "Starte eine Stoppuhr mit ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Inicia el cronómetro en ${applicationName}",
+              "Inicia un cronómetro en ${applicationName}",
+              "Inicia un cronómetro de ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Lap in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lap in ${applicationName}",
+              "Lap the stopwatch in ${applicationName}",
+              "Record a lap in ${applicationName}",
+              "Lap ${timer} in ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Runde in ${applicationName}",
+              "Nimm eine Runde auf der Stoppuhr in ${applicationName}",
+              "Erfasse eine Runde in ${applicationName}",
+              "Nimm eine Runde für ${timer} in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Vuelta en ${applicationName}",
+              "Marca una vuelta en el cronómetro de ${applicationName}",
+              "Registra una vuelta en ${applicationName}",
+              "Marca una vuelta de ${timer} en ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Create a timer from text in ${applicationName}" : {
+      "comment" : "Siri phrases; keep ${...} placeholders",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Create a timer from text in ${applicationName}",
+              "Type a timer in ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Erstelle einen Timer aus Text in ${applicationName}",
+              "Tippe einen Timer in ${applicationName} ein"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Crea un temporizador a partir de texto en ${applicationName}",
+              "Escribe un temporizador en ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

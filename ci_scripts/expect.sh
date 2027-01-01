@@ -1,0 +1,9 @@
+APP=timers
+VERSION=1.6
+SOURCE=57fa90b817d2b420b9f332159a21115565d99b8a
+BRANCH=xcode-cloud
+BUNDLE_IDS='com.samuelshuster.timersmax com.samuelshuster.timersmax.widgets com.samuelshuster.timersmax.watchkitapp com.samuelshuster.timersmax.watchkitapp.widgets'
+REQUIRE_ENTITLEMENTS=''
+REQUIRE_INFO_KEYS=''
+REQUIRE_FILES=''
+REQUIRE_INFO_VALUES=''

@@ -1,0 +1,3 @@
+// For builds inside an agentbox (Seatbelt) session: the compiler cannot sandbox its macro plugin server there.
+// Use with XCODE_XCCONFIG_FILE=scripts/agentbox.xcconfig (see README).
+OTHER_SWIFT_FLAGS = $(inherited) -disable-sandbox
